@@ -1,0 +1,421 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Barberia · Calendario</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --border: rgba(255,255,255,0.09);
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --accent: #f59e0b;
+      --ok: #10b981;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #172033, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+    .app { max-width: 540px; margin: 0 auto; padding: 16px 14px 48px; }
+    .box, .card {
+      background: rgba(17, 24, 39, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    h1, h2, h3 { margin: 0 0 4px; font-size: 20px; }
+    h3 { font-size: 15px; }
+    .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 10px; }
+    input, select {
+      width: 100%; margin-top: 6px; padding: 11px 13px;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 14px;
+    }
+    button {
+      width: 100%; margin-top: 12px; padding: 12px;
+      border-radius: 12px; border: 0; font-weight: 700; font-size: 15px;
+      cursor: pointer; background: var(--accent); color: #111827;
+    }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .pill { background: var(--surface-2); border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px; font-size: 12px; }
+    .ghost { width: auto; margin: 0; padding: 7px 11px; font-size: 13px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    .cal-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: none; }
+    .cal-strip::-webkit-scrollbar { display: none; }
+    .day-btn {
+      flex: 0 0 68px; margin: 0; padding: 10px 6px; border-radius: 14px;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 600;
+    }
+    .day-btn small { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .day-btn span { font-size: 17px; }
+    .day-btn.active { background: var(--accent); color: #111827; border-color: transparent; }
+    .day-btn.active small { color: #111827; }
+
+    .filters { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .filters select { margin: 0; flex: 1; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px; text-align: center; }
+    .stat b { display: block; font-size: 18px; color: var(--accent); }
+    .stat span { font-size: 11px; color: var(--muted); }
+
+    .card { margin-bottom: 10px; padding: 14px; }
+    .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .time-tag { font-size: 16px; font-weight: 800; color: var(--accent); }
+    .badge { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: var(--surface-2); text-transform: uppercase; }
+    .badge.confirmed { background: rgba(16,185,129,0.18); color: #6ee7b7; }
+    .badge.cancelled { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .assign { margin-top: 8px; }
+    .assign select { margin-top: 4px; padding: 8px 10px; font-size: 13px; }
+    .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .actions button { margin: 0; padding: 10px 8px; font-size: 13px; }
+    .btn-ok { background: var(--ok); color: #052e16; }
+    .btn-done { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-no { background: rgba(239,68,68,0.16); color: #fecaca; border: 1px solid rgba(239,68,68,0.35); }
+
+    .off-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .off-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); margin-top: 10px; }
+    .off-check input { width: auto; margin: 0; }
+    .off-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 12px; background: var(--surface-2); margin-top: 8px; font-size: 13px; }
+    .del-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; background: rgba(239,68,68,0.2); color: #fecaca; }
+
+    .err { color: #fca5a5; font-size: 13px; margin-top: 10px; }
+    .hidden { display: none; }
+    a { color: var(--accent); font-size: 13px; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section id="loginView" class="box">
+      <h1>Acceso Barberos</h1>
+      <div class="sub">Ingresa con tu usuario y contraseña para ver tu calendario.</div>
+      <form id="loginForm">
+        <label>Usuario
+          <input id="username" autocomplete="username" placeholder="ej. junior" required />
+        </label>
+        <label>Contraseña
+          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+        </label>
+        <button type="submit">Entrar al calendario</button>
+        <div id="loginErr" class="err"></div>
+      </form>
+    </section>
+
+    <section id="dashView" class="hidden">
+      <div class="topbar">
+        <div>
+          <h2 id="staffTitle">Calendario</h2>
+          <a id="reserveLink" href="#" target="_blank">Abrir enlace de cliente</a>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span id="rolePill" class="pill">barber</span>
+          <button class="ghost" id="logoutBtn" type="button">Salir</button>
+        </div>
+      </div>
+
+      <div id="calStrip" class="cal-strip"></div>
+
+      <div class="filters">
+        <select id="barberFilter">
+          <option value="all">Todos los barberos</option>
+        </select>
+        <input type="date" id="datePicker" style="width:auto;margin:0;" />
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b id="cntPending">0</b><span>Pendientes</span></div>
+        <div class="stat"><b id="cntConfirmed">0</b><span>Confirmadas</span></div>
+        <div class="stat"><b id="cntTotal">0</b><span>Del día</span></div>
+      </div>
+
+      <div id="list"></div>
+
+      <div class="card" style="margin-top:14px;">
+        <h3>No voy a trabajar este día / hora</h3>
+        <div class="sub" style="margin-bottom:6px;">Bloquea un día completo o un rango de horas para la fecha seleccionada.</div>
+
+        <label class="off-check">
+          <input type="checkbox" id="allDayCheck" checked />
+          Todo el día libre
+        </label>
+
+        <div id="timeRangeBox" class="off-grid hidden">
+          <label>Desde
+            <input type="time" id="startTime" value="12:00" />
+          </label>
+          <label>Hasta
+            <input type="time" id="endTime" value="15:00" />
+          </label>
+        </div>
+
+        <label>Motivo (opcional)
+          <input type="text" id="offReason" placeholder="Ej. Diligencia médica" />
+        </label>
+
+        <button type="button" id="saveOffBtn">Bloquear disponibilidad</button>
+        <div id="offList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const defaultTenant = params.get('tenant_id') || 'cf438c34-4bc3-4fc6-a89c-1844e95ccf4d';
+    const STORAGE_KEY = 'saas_citas_session';
+
+    let currentSession = null;
+    let staffList = [];
+    let selectedDate = '2026-12-21';
+
+    function getSession() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch { return null; }
+    }
+
+    function formatIsoDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function renderStrip() {
+      const strip = document.getElementById('calStrip');
+      const base = new Date(selectedDate + 'T12:00:00');
+      const start = new Date(base);
+      start.setDate(base.getDate() - 2);
+
+      const days = [];
+      for (let i = 0; i < 10; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        const iso = formatIsoDate(d);
+        const label = d.toLocaleDateString('es-VE', { weekday: 'short' }).replace('.', '');
+        const num = d.getDate();
+        days.push(`
+          <button type="button" class="day-btn ${iso === selectedDate ? 'active' : ''}" onclick="pickDate('${iso}')">
+            <small>${label}</small>
+            <span>${num}</span>
+          </button>
+        `);
+      }
+      strip.innerHTML = days.join('');
+      document.getElementById('datePicker').value = selectedDate;
+    }
+
+    window.pickDate = (iso) => {
+      selectedDate = iso;
+      renderStrip();
+      loadAppts();
+      loadTimeOff();
+    };
+
+    async function loadStaff() {
+      const res = await fetch('/api/staff', {
+        headers: { 'Authorization': `Bearer ${currentSession.token}` }
+      });
+      if (!res.ok) return;
+      staffList = await res.json();
+      const sel = document.getElementById('barberFilter');
+      sel.innerHTML = '<option value="all">Todos los barberos</option>' +
+        staffList.map(s => `<option value="${s.id}">${s.name} (${s.role})</option>`).join('');
+
+      if (currentSession.user.role === 'barber') {
+        sel.value = currentSession.user.id;
+      }
+    }
+
+    async function loadAppts() {
+      const barberId = document.getElementById('barberFilter').value || 'all';
+      const url = `/api/appointments?tenant_id=${encodeURIComponent(currentSession.user.tenant_id)}&date=${encodeURIComponent(selectedDate)}&barber_id=${encodeURIComponent(barberId)}`;
+      const res = await fetch(url);
+      const rows = await res.json();
+
+      document.getElementById('cntPending').textContent = rows.filter(r => r.status === 'pending').length;
+      document.getElementById('cntConfirmed').textContent = rows.filter(r => r.status === 'confirmed').length;
+      document.getElementById('cntTotal').textContent = rows.length;
+
+      const list = document.getElementById('list');
+      if (!rows.length) {
+        list.innerHTML = `<div class="card">No hay citas para el ${selectedDate}.</div>`;
+        return;
+      }
+
+      const barberOptions = '<option value="">Sin asignar</option>' +
+        staffList.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+
+      list.innerHTML = rows.map(r => {
+        const hora = new Date(r.starts_at).toLocaleTimeString('es-VE', {
+          timeZone: 'America/Caracas', hour: '2-digit', minute: '2-digit'
+        });
+        return `
+          <div class="card">
+            <div class="row">
+              <div>
+                <div class="time-tag">${hora}</div>
+                <strong>${r.customer_name || 'Cliente'}</strong>
+                <div style="color:var(--muted);font-size:13px;">${r.customer_phone} · ${r.service_name || 'Servicio'}</div>
+              </div>
+              <span class="badge ${r.status}">${r.status}</span>
+            </div>
+            <div class="assign">
+              <select onchange="assignBarber('${r.id}', this.value)">
+                ${barberOptions.replace(`value="${r.barber_id}"`, `value="${r.barber_id}" selected`)}
+              </select>
+            </div>
+            <div class="actions">
+              <button class="btn-ok" onclick="setStatus('${r.id}', 'confirmed')">Confirmar</button>
+              <button class="btn-done" onclick="setStatus('${r.id}', 'completed')">Listo</button>
+              <button class="btn-no" onclick="setStatus('${r.id}', 'cancelled')">Cancelar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadTimeOff() {
+      const barberId = document.getElementById('barberFilter').value || 'all';
+      const url = `/api/time-off?date=${encodeURIComponent(selectedDate)}&barber_id=${encodeURIComponent(barberId)}`;
+      const res = await fetch(url, {
+        headers: { 'Authorization': `Bearer ${currentSession.token}` }
+      });
+      if (!res.ok) return;
+      const rows = await res.json();
+      const wrap = document.getElementById('offList');
+      if (!rows.length) {
+        wrap.innerHTML = '';
+        return;
+      }
+      wrap.innerHTML = rows.map(o => {
+        const rango = o.all_day ? 'Todo el día' : `${String(o.start_time).slice(0,5)} - ${String(o.end_time).slice(0,5)}`;
+        return `
+          <div class="off-item">
+            <div>
+              <strong>${o.barber_name || 'Barbero'}</strong> · ${rango}
+              ${o.reason ? `<div style="color:var(--muted);font-size:12px;">${o.reason}</div>` : ''}
+            </div>
+            <button type="button" class="del-btn" onclick="deleteTimeOff('${o.id}')">Quitar</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.deleteTimeOff = async (id) => {
+      await fetch(`/api/time-off/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${currentSession.token}` }
+      });
+      loadTimeOff();
+    };
+
+    document.getElementById('allDayCheck').addEventListener('change', (e) => {
+      document.getElementById('timeRangeBox').classList.toggle('hidden', e.target.checked);
+    });
+
+    document.getElementById('saveOffBtn').addEventListener('click', async () => {
+      const allDay = document.getElementById('allDayCheck').checked;
+      const barberFilterVal = document.getElementById('barberFilter').value;
+      const payload = {
+        day_date: selectedDate,
+        all_day: allDay,
+        start_time: allDay ? null : document.getElementById('startTime').value,
+        end_time: allDay ? null : document.getElementById('endTime').value,
+        reason: document.getElementById('offReason').value.trim() || null,
+        barber_id: barberFilterVal !== 'all' ? barberFilterVal : null
+      };
+      const res = await fetch('/api/time-off', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${currentSession.token}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        document.getElementById('offReason').value = '';
+        loadTimeOff();
+      }
+    });
+
+    async function patchAppt(id, payload) {
+      const res = await fetch(`/api/appointments/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${currentSession.token}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.status === 401) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+        return;
+      }
+      loadAppts();
+    }
+
+    window.setStatus = (id, status) => patchAppt(id, { status });
+    window.assignBarber = (id, barber_id) => patchAppt(id, { barber_id: barber_id || null });
+
+    async function showDash(session) {
+      currentSession = session;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('dashView').classList.remove('hidden');
+      document.getElementById('staffTitle').textContent = `Hola, ${session.user.name}`;
+      document.getElementById('rolePill').textContent = session.user.role;
+      document.getElementById('reserveLink').href = `/reservar.html?tenant_id=${encodeURIComponent(session.user.tenant_id)}`;
+      renderStrip();
+      await loadStaff();
+      await loadAppts();
+      await loadTimeOff();
+    }
+
+    document.getElementById('datePicker').addEventListener('change', (e) => {
+      if (e.target.value) window.pickDate(e.target.value);
+    });
+    document.getElementById('barberFilter').addEventListener('change', () => {
+      loadAppts();
+      loadTimeOff();
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('loginErr');
+      errEl.textContent = '';
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tenant_id: defaultTenant,
+          username: document.getElementById('username').value.trim(),
+          password: document.getElementById('password').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = 'Usuario o contraseña incorrectos.';
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      showDash(data);
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    const existing = getSession();
+    if (existing?.token) showDash(existing);
+  </script>
+</body>
+</html>

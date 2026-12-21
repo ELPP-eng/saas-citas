@@ -1,0 +1,441 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agendar cita</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #141821;
+      --surface-2: #1c2230;
+      --border: #2a3244;
+      --text: #f5f7fb;
+      --muted: #9aa4b8;
+      --accent: #f97316;
+      --accent-2: #ea580c;
+      --ok: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% -10%, rgba(249,115,22,.28), transparent 55%), var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 18px 12px 48px;
+    }
+    .app {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,.55);
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      background: linear-gradient(90deg, rgba(249,115,22,.22), rgba(20,24,33,.95));
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 800; letter-spacing: .4px; font-size: 15px; }
+    .step-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(249,115,22,.18);
+      color: #fdba74;
+      border: 1px solid rgba(249,115,22,.4);
+    }
+    .barber-strip {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 18px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .barber-strip.show { display: flex; }
+    .link-btn {
+      background: none;
+      border: 0;
+      color: #fb923c;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+    .screen { display: none; padding: 18px; animation: fadeIn .22s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    h2 { margin: 0 0 6px; font-size: 22px; }
+    .sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+
+    /* Paso 1: Barberos */
+    .barber-card {
+      background: linear-gradient(160deg, rgba(249,115,22,.22), var(--surface-2) 55%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: center;
+    }
+    .avatar {
+      width: 92px; height: 92px; border-radius: 50%;
+      margin: 0 auto 12px;
+      display: grid; place-items: center;
+      font-size: 30px; font-weight: 900;
+      background: linear-gradient(135deg, var(--accent), #7c2d12);
+      color: #fff;
+    }
+    .dots { display: flex; justify-content: center; gap: 8px; margin: 14px 0 18px; }
+    .dot {
+      width: 28px; height: 28px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-weight: 700; cursor: pointer;
+    }
+    .dot.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* Paso 2: Servicios */
+    .service-item {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color .15s, transform .15s;
+    }
+    .service-item.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+    .service-top { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
+    .service-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Paso 3: Días y horas */
+    .days-row {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 14px;
+    }
+    .day-chip {
+      min-width: 64px; padding: 10px 8px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); text-align: center; cursor: pointer; flex-shrink: 0;
+    }
+    .day-chip.active { background: var(--accent); border-color: var(--accent); font-weight: 800; }
+    .day-chip.closed { opacity: .35; text-decoration: line-through; }
+    .period-title { font-size: 12px; font-weight: 800; color: var(--muted); margin: 12px 0 8px; letter-spacing: .6px; }
+    .slots-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .slot-btn {
+      padding: 10px 6px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .slot-btn.active { background: var(--accent); border-color: var(--accent); }
+    .slot-btn:disabled { opacity: .32; text-decoration: line-through; cursor: not-allowed; }
+
+    /* Paso 4: Datos y ticket */
+    label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 5px; }
+    input {
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 14px;
+    }
+    .ticket {
+      background: linear-gradient(150deg, rgba(249,115,22,.16), var(--surface-2));
+      border: 1px solid rgba(249,115,22,.45);
+      border-radius: 18px; padding: 16px; margin-bottom: 12px;
+    }
+    .ticket-row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; }
+    .cta {
+      width: 100%; margin-top: 14px; padding: 14px 16px; border: 0; border-radius: 14px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #fff; font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .secondary {
+      width: 100%; margin-top: 10px; padding: 12px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 700; cursor: pointer;
+    }
+    .status-box {
+      margin-top: 12px; padding: 11px 12px; border-radius: 12px; font-size: 13px; display: none;
+    }
+    .status-box.show { display: block; }
+    .status-box.err { background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.45); color: #fecaca; }
+    .status-box.ok { background: rgba(22,163,74,.18); border: 1px solid rgba(22,163,74,.5); color: #bbf7d0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">RESERVAR CITA</div>
+      <div class="step-pill" id="stepPill">PASO 1/4</div>
+    </div>
+    <div class="barber-strip" id="barberStrip">
+      <span>Barbero: <strong id="stripBarberName">-</strong></span>
+      <button class="link-btn" type="button" onclick="goStep(1)">Cambiar</button>
+    </div>
+
+    <!-- Paso 1 -->
+    <section class="screen active" id="screen1">
+      <h2>Elige tu barbero</h2>
+      <p class="sub">Selecciona el profesional para tu turno.</p>
+      <div class="barber-card">
+        <div class="avatar" id="barberAvatar">B</div>
+        <h3 id="barberName" style="margin:0 0 4px;">Cargando...</h3>
+        <div class="sub" id="barberRole" style="margin:0;">Especialista</div>
+      </div>
+      <div class="dots" id="barberDots"></div>
+      <button class="cta" type="button" id="toStep2">Agendar cita →</button>
+    </section>
+
+    <!-- Paso 2 -->
+    <section class="screen" id="screen2">
+      <h2>Elige tu servicio</h2>
+      <p class="sub">Duración y precio estimados.</p>
+      <div id="servicesList"></div>
+      <button class="cta" type="button" id="toStep3" disabled>Continuar →</button>
+    </section>
+
+    <!-- Paso 3 -->
+    <section class="screen" id="screen3">
+      <h2>¿Cuándo vienes?</h2>
+      <p class="sub">Elige un día y luego una hora disponible.</p>
+      <div class="days-row" id="daysRow"></div>
+      <div class="period-title">MAÑANA</div>
+      <div class="slots-grid" id="morningSlots"></div>
+      <div class="period-title">TARDE</div>
+      <div class="slots-grid" id="afternoonSlots"></div>
+      <button class="cta" type="button" id="toStep4" disabled>Continuar →</button>
+    </section>
+
+    <!-- Paso 4 -->
+    <section class="screen" id="screen4">
+      <h2>Revisa tu cita</h2>
+      <p class="sub">Confirma tus datos para volver a WhatsApp.</p>
+      <div class="ticket">
+        <div class="ticket-row"><span>Barbero</span><strong id="revBarber">-</strong></div>
+        <div class="ticket-row"><span>Servicio</span><strong id="revService">-</strong></div>
+        <div class="ticket-row"><span>Fecha</span><strong id="revDate">-</strong></div>
+        <div class="ticket-row"><span>Hora</span><strong id="revTime">-</strong></div>
+        <div class="ticket-row"><span>Precio</span><strong id="revPrice">-</strong></div>
+      </div>
+      <label for="customerName">Tu nombre</label>
+      <input id="customerName" type="text" placeholder="Ej. Andrés" />
+      <label for="customerPhone">WhatsApp / Teléfono</label>
+      <input id="customerPhone" type="tel" placeholder="58426..." required />
+      <button class="cta" type="button" id="confirmIntentBtn">Confirmar y volver a WhatsApp →</button>
+      <div class="status-box" id="statusBox"></div>
+      <div id="doneBox" style="display:none;">
+        <div class="ticket" style="margin-top:14px;">
+          <div style="font-weight:800; color:#fdba74; margin-bottom:6px;">¡LISTO! Código: <span id="intentCode">-</span></div>
+          <div class="sub" style="margin:0;">Responde <strong>CONFIRMAR</strong> en WhatsApp para fijar tu cita.</div>
+        </div>
+        <a id="waReturnLink" href="#" style="display:block; text-decoration:none;">
+          <button class="secondary" type="button">Volver a WhatsApp</button>
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const tenantId = qs.get('tenant_id') || 'cf438c34-4bc3-4fc6-a89c-1844e95ccf4d';
+    const botWa = (qs.get('wa') || '584262336309').replace(/\D/g, '');
+    if (qs.get('phone')) document.getElementById('customerPhone').value = qs.get('phone');
+
+    const state = {
+      step: 1,
+      barbers: [],
+      barberIndex: 0,
+      services: [],
+      service: null,
+      date: null,
+      slot: null
+    };
+
+    function setStatus(msg, type) {
+      const box = document.getElementById('statusBox');
+      box.textContent = msg;
+      box.className = `status-box show ${type}`;
+    }
+
+    function goStep(n) {
+      state.step = n;
+      document.getElementById('stepPill').textContent = `PASO ${n}/4`;
+      document.querySelectorAll('.screen').forEach((el, i) => el.classList.toggle('active', i === n - 1));
+      const barber = state.barbers[state.barberIndex];
+      const strip = document.getElementById('barberStrip');
+      strip.classList.toggle('show', n > 1 && !!barber);
+      if (barber) document.getElementById('stripBarberName').textContent = barber.name;
+      if (n === 3) renderDays();
+      if (n === 4) renderReview();
+    }
+
+    function renderBarber() {
+      const b = state.barbers[state.barberIndex];
+      if (!b) return;
+      document.getElementById('barberName').textContent = b.name;
+      document.getElementById('barberRole').textContent = b.role === 'owner' ? 'Master Barber' : 'Barbero';
+      document.getElementById('barberAvatar').textContent = b.name.slice(0, 1).toUpperCase();
+      const dots = document.getElementById('barberDots');
+      dots.innerHTML = '';
+      state.barbers.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `dot ${idx === state.barberIndex ? 'active' : ''}`;
+        btn.textContent = idx + 1;
+        btn.onclick = () => { state.barberIndex = idx; renderBarber(); };
+        dots.appendChild(btn);
+      });
+    }
+
+    function renderServices() {
+      const wrap = document.getElementById('servicesList');
+      wrap.innerHTML = '';
+      state.services.forEach(s => {
+        const div = document.createElement('div');
+        div.className = `service-item ${state.service?.id === s.id ? 'selected' : ''}`;
+        div.innerHTML = `
+          <div class="service-top"><span>${s.name}</span><span>$${Number(s.price_usd).toFixed(2)}</span></div>
+          <div class="service-meta">${s.duration_min} min</div>
+        `;
+        div.onclick = () => {
+          state.service = s;
+          document.getElementById('toStep3').disabled = false;
+          renderServices();
+        };
+        wrap.appendChild(div);
+      });
+    }
+
+    function renderDays() {
+      const row = document.getElementById('daysRow');
+      row.innerHTML = '';
+      const base = new Date('2026-12-20T12:00:00-04:00');
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(base);
+        d.setDate(base.getDate() + i);
+        const iso = d.toISOString().slice(0, 10);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `day-chip ${state.date === iso ? 'active' : ''}`;
+        btn.innerHTML = `<div style="font-size:11px;">${d.toLocaleDateString('es-VE', { weekday: 'short' })}</div><div style="font-size:15px;">${d.getDate()}</div>`;
+        btn.onclick = () => loadDaySlots(iso, btn);
+        row.appendChild(btn);
+      }
+    }
+
+    async function loadDaySlots(iso, chipBtn) {
+      state.date = iso;
+      state.slot = null;
+      document.getElementById('toStep4').disabled = true;
+      document.querySelectorAll('.day-chip').forEach(c => c.classList.remove('active'));
+      chipBtn.classList.add('active');
+
+      const barber = state.barbers[state.barberIndex];
+      const url = `/api/availability?tenant_id=${encodeURIComponent(tenantId)}&date=${encodeURIComponent(iso)}${barber ? `&barber_id=${encodeURIComponent(barber.id)}` : ''}`;
+      const res = await fetch(url);
+      const data = await res.json().catch(() => ({ slots: [] }));
+      const slots = Array.isArray(data.slots) ? data.slots : [];
+
+      const morning = document.getElementById('morningSlots');
+      const afternoon = document.getElementById('afternoonSlots');
+      morning.innerHTML = '';
+      afternoon.innerHTML = '';
+
+      if (data.closed || !slots.some(s => s.available)) {
+        chipBtn.classList.add('closed');
+        morning.innerHTML = '<div class="sub" style="grid-column:1/-1;">Día sin disponibilidad.</div>';
+        return;
+      }
+
+      slots.forEach(s => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot-btn';
+        btn.textContent = s.time;
+        btn.disabled = !s.available;
+        btn.onclick = () => {
+          state.slot = s;
+          document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('toStep4').disabled = false;
+        };
+        const hour = Number(s.time.split(':')[0]);
+        (hour < 12 ? morning : afternoon).appendChild(btn);
+      });
+    }
+
+    function renderReview() {
+      const barber = state.barbers[state.barberIndex];
+      document.getElementById('revBarber').textContent = barber?.name || '-';
+      document.getElementById('revService').textContent = state.service?.name || '-';
+      document.getElementById('revDate').textContent = state.date || '-';
+      document.getElementById('revTime').textContent = state.slot?.time || '-';
+      document.getElementById('revPrice').textContent = state.service ? `$${Number(state.service.price_usd).toFixed(2)}` : '-';
+    }
+
+    document.getElementById('toStep2').onclick = () => goStep(2);
+    document.getElementById('toStep3').onclick = () => goStep(3);
+    document.getElementById('toStep4').onclick = () => goStep(4);
+
+    document.getElementById('confirmIntentBtn').onclick = async () => {
+      const phone = document.getElementById('customerPhone').value.trim();
+      const name = document.getElementById('customerName').value.trim();
+      const barber = state.barbers[state.barberIndex];
+      if (!phone || !state.slot) return setStatus('Completa tu teléfono y horario.', 'err');
+
+      const btn = document.getElementById('confirmIntentBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/appointment-intents', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenant_id: tenantId,
+            service_id: state.service?.id || null,
+            barber_id: barber?.id || null,
+            customer_name: name || null,
+            customer_phone: phone,
+            starts_at: state.slot.iso
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          btn.disabled = false;
+          return setStatus(`No se pudo crear la solicitud (${data.error || res.status}).`, 'err');
+        }
+        const msg = `Quiero confirmar mi cita ${data.code} (${state.date} ${state.slot.time} con ${barber?.name || 'barbero'}).`;
+        const waUrl = `https://wa.me/${botWa}?text=${encodeURIComponent(msg)}`;
+        document.getElementById('intentCode').textContent = data.code;
+        document.getElementById('waReturnLink').href = waUrl;
+        document.getElementById('doneBox').style.display = 'block';
+        setStatus('Solicitud lista. Abre WhatsApp y responde CONFIRMAR.', 'ok');
+      } catch {
+        btn.disabled = false;
+        setStatus('Error de conexión.', 'err');
+      }
+    };
+
+    (async () => {
+      const [bRes, sRes] = await Promise.all([
+        fetch(`/api/staff/public?tenant_id=${encodeURIComponent(tenantId)}`),
+        fetch(`/api/services?tenant_id=${encodeURIComponent(tenantId)}`)
+      ]);
+      if (bRes.ok) state.barbers = await bRes.json();
+      if (sRes.ok) state.services = await sRes.json();
+      renderBarber();
+      renderServices();
+    })();
+  </script>
+</body>
+</html>

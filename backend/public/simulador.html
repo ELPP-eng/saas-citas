@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador WhatsApp · Citas</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --border: #2a2f3a;
+      --text: #eef2f7;
+      --muted: #9aa4b2;
+      --wa-bg: #0b141a;
+      --wa-in: #202c33;
+      --wa-out: #005c4b;
+      --accent: #25d366;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      padding: 20px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h1, h2 { margin: 0; font-size: 16px; }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f1115;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .phone-frame {
+      width: 390px;
+      height: 760px;
+      border: 10px solid #262b36;
+      border-radius: 40px;
+      background: var(--wa-bg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+    .wa-header {
+      background: #202c33;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .wa-chat {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 84%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.in { background: var(--wa-in); align-self: flex-start; }
+    .msg.out { background: var(--wa-out); align-self: flex-end; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #2c3545;
+      color: var(--text);
+    }
+    button.primary { background: var(--accent); color: #072112; }
+    button.danger { background: #5c242b; color: #ffd6db; }
+    .wa-input {
+      background: #202c33;
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+    }
+    .stage {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .webview-wrap {
+      flex: 1;
+      min-width: 420px;
+      height: 760px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .webview-bar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    iframe {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      background: #fff;
+    }
+    pre.log {
+      margin: 0;
+      background: #0b0d11;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 11px;
+      color: #b7c4d6;
+      max-height: 220px;
+      overflow: auto;
+    }
+  </style>
+</head>
+<body>
+  <aside class="panel">
+    <h2>Configuración de prueba</h2>
+    <div>
+      <label>API Base</label>
+      <input id="apiBase" value="" placeholder="Vacío = mismo origen" />
+    </div>
+    <div>
+      <label>Tenant ID</label>
+      <input id="tenantId" value="cf438c34-4bc3-4fc6-a89c-1844e95ccf4d" />
+    </div>
+    <div>
+      <label>Número del bot (wa)</label>
+      <input id="botWa" value="584262336309" />
+    </div>
+    <div>
+      <label>Teléfono cliente simulado</label>
+      <input id="customerPhone" value="584120000000" />
+    </div>
+    <div>
+      <label>Código activo (CITA-XXXX)</label>
+      <input id="activeCode" placeholder="Ej. CITA-4903 o 4903" />
+    </div>
+    <div class="btn-row">
+      <button class="primary" onclick="sendIntentPrompt()">Simular "Agendar"</button>
+      <button onclick="fetchIntent()">Consultar CITA</button>
+      <button onclick="confirmIntent()">Confirmar</button>
+      <button class="danger" onclick="cancelIntent()">Cancelar</button>
+    </div>
+    <h2>Log API</h2>
+    <pre class="log" id="apiLog">Listo para probar...</pre>
+  </aside>
+
+  <main class="stage">
+    <section class="phone-frame">
+      <div class="wa-header">
+        <span>WhatsApp Simulador</span>
+        <span style="font-size:11px;color:#9aa4b2;">Local</span>
+      </div>
+      <div class="wa-chat" id="chat"></div>
+      <form class="wa-input" onsubmit="onChatSubmit(event)">
+        <input id="chatInput" placeholder="Escribe agendar, CITA-4903, 4903, CONFIRMAR..." />
+        <button class="primary" type="submit">Enviar</button>
+      </form>
+    </section>
+
+    <section class="webview-wrap">
+      <div class="webview-bar">
+        <span>Wizard Web</span>
+        <span id="currentUrl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">reservar.html</span>
+      </div>
+      <iframe id="wizardFrame" src="about:blank"></iframe>
+    </section>
+  </main>
+
+  <script>
+    const chatEl = document.getElementById('chat');
+    const logEl = document.getElementById('apiLog');
+    const frameEl = document.getElementById('wizardFrame');
+
+    function baseUrl() {
+      const v = document.getElementById('apiBase').value.trim().replace(/\/+$/, '');
+      return v || window.location.origin;
+    }
+
+    function normalizeCode(raw = '') {
+      const clean = String(raw).trim().toUpperCase().replace(/\s+/g, '');
+      const fullMatch = clean.match(/\bCITA-\d{4}\b/);
+      if (fullMatch) return fullMatch[0];
+      if (/^\d{4}$/.test(clean)) return `CITA-${clean}`;
+      return clean;
+    }
+
+    function logApi(label, data) {
+      logEl.textContent = `[${new Date().toLocaleTimeString()}] ${label}\n` +
+        (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+    }
+
+    function addMsg(side, text, buttons = []) {
+      const div = document.createElement('div');
+      div.className = `msg ${side}`;
+      div.textContent = text;
+      if (buttons.length) {
+        const row = document.createElement('div');
+        row.className = 'btn-row';
+        for (const b of buttons) {
+          const btn = document.createElement('button');
+          btn.textContent = b.label;
+          if (b.className) btn.className = b.className;
+          btn.onclick = b.onClick;
+          row.appendChild(btn);
+        }
+        div.appendChild(row);
+      }
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function openWizard(url) {
+      document.getElementById('currentUrl').textContent = url;
+      frameEl.src = url;
+    }
+
+    function sendIntentPrompt() {
+      const tenant = document.getElementById('tenantId').value.trim();
+      const wa = document.getElementById('botWa').value.trim();
+      const phone = document.getElementById('customerPhone').value.trim();
+      const url = `${baseUrl()}/reservar.html?tenant_id=${encodeURIComponent(tenant)}&wa=${encodeURIComponent(wa)}&phone=${encodeURIComponent(phone)}`;
+
+      addMsg('in', 'Quiero agendar una cita');
+      addMsg('out', '¡Hola! Elige tu barbero, servicio, día y hora aquí:', [
+        { label: 'Agendar cita', className: 'primary', onClick: () => openWizard(url) }
+      ]);
+      openWizard(url);
+    }
+
+    async function fetchIntent(codeOverride) {
+      const code = normalizeCode(codeOverride ?? document.getElementById('activeCode').value);
+      if (!code) return;
+      document.getElementById('activeCode').value = code;
+      addMsg('in', code);
+
+      const res = await fetch(`${baseUrl()}/api/appointment-intents/${encodeURIComponent(code)}`);
+      const data = await res.json().catch(() => ({}));
+      logApi(`GET /api/appointment-intents/${code} (${res.status})`, data);
+
+      if (!res.ok) {
+        addMsg('out', `No encontré ${code}.`);
+        return;
+      }
+
+      const dt = new Date(data.starts_at);
+      const fecha = dt.toLocaleDateString('es-VE', { timeZone: 'America/Caracas', weekday: 'long', day: '2-digit', month: '2-digit' });
+      const hora = dt.toLocaleTimeString('es-VE', { timeZone: 'America/Caracas', hour: '2-digit', minute: '2-digit' });
+
+      addMsg(
+        'out',
+        `Solicitud ${code}: ${fecha} a las ${hora}${data.barber_name ? ` con ${data.barber_name}` : ''}${data.service_name ? ` (${data.service_name})` : ''}.`,
+        [
+          { label: 'Confirmado', className: 'primary', onClick: () => confirmIntent(code) },
+          { label: 'Cancelar', className: 'danger', onClick: () => cancelIntent(code) }
+        ]
+      );
+    }
+
+    async function confirmIntent(codeOverride) {
+      const code = normalizeCode(codeOverride ?? document.getElementById('activeCode').value);
+      if (!code) return;
+      document.getElementById('activeCode').value = code;
+      addMsg('in', 'CONFIRMAR');
+
+      const res = await fetch(`${baseUrl()}/api/appointment-intents/${encodeURIComponent(code)}/confirm`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      logApi(`POST /confirm ${code} (${res.status})`, data);
+
+      if (res.ok) addMsg('out', `¡Listo! Cita ${code} confirmada.`);
+      else if (res.status === 409) addMsg('out', 'Ese horario ya se ocupó (409).');
+      else if (res.status === 410) addMsg('out', 'Esa solicitud venció (410).');
+      else addMsg('out', `Error al confirmar (${res.status}).`);
+    }
+
+    function cancelIntent(codeOverride) {
+      const code = normalizeCode(codeOverride ?? document.getElementById('activeCode').value);
+      addMsg('in', 'CANCELAR');
+      document.getElementById('activeCode').value = '';
+      addMsg('out', `Solicitud ${code || ''} cancelada.`);
+      logApi('CANCELAR', { code });
+    }
+
+    function onChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+
+      const upper = text.toUpperCase();
+      if (/\bCITA-\d{4}\b/.test(upper) || /^\d{4}$/.test(upper)) {
+        return fetchIntent(normalizeCode(upper));
+      }
+      if (/^confirmar$/i.test(text)) return confirmIntent();
+      if (/^cancelar$/i.test(text)) return cancelIntent();
+      if (/\b(cita|agendar|reservar|turno)\b/i.test(text)) return sendIntentPrompt();
+
+      addMsg('in', text);
+      addMsg('out', 'Usa "agendar", "CITA-XXXX" (o 4 dígitos), "CONFIRMAR" o "CANCELAR".');
+    }
+
+    addMsg('out', 'Simulador listo. Pulsa "Simular Agendar" para cargar reservar.html al lado.');
+  </script>
+</body>
+</html>
