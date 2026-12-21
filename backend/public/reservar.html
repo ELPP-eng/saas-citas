@@ -220,7 +220,7 @@
     <!-- Paso 4 -->
     <section class="screen" id="screen4">
       <h2>Revisa tu cita</h2>
-      <p class="sub">Confirma tus datos para volver a WhatsApp.</p>
+      <p class="sub">Confirma tus datos para agendar tu turno.</p>
       <div class="ticket">
         <div class="ticket-row"><span>Barbero</span><strong id="revBarber">-</strong></div>
         <div class="ticket-row"><span>Servicio</span><strong id="revService">-</strong></div>
@@ -230,26 +230,23 @@
       </div>
       <label for="customerName">Tu nombre</label>
       <input id="customerName" type="text" placeholder="Ej. Andrés" />
-      <label for="customerPhone">WhatsApp / Teléfono</label>
+      <label for="customerPhone">Teléfono</label>
       <input id="customerPhone" type="tel" placeholder="58426..." required />
-      <button class="cta" type="button" id="confirmIntentBtn">Confirmar y volver a WhatsApp →</button>
+      <button class="cta" type="button" id="confirmBtn">Confirmar cita →</button>
       <div class="status-box" id="statusBox"></div>
       <div id="doneBox" style="display:none;">
         <div class="ticket" style="margin-top:14px;">
-          <div style="font-weight:800; color:#fdba74; margin-bottom:6px;">¡LISTO! Código: <span id="intentCode">-</span></div>
-          <div class="sub" style="margin:0;">Responde <strong>CONFIRMAR</strong> en WhatsApp para fijar tu cita.</div>
+          <div style="font-weight:800; color:#86efac; margin-bottom:6px;">¡Cita agendada!</div>
+          <div class="sub" style="margin:0;">Tu turno ya quedó registrado. ¡Te esperamos!</div>
         </div>
-        <a id="waReturnLink" href="#" style="display:block; text-decoration:none;">
-          <button class="secondary" type="button">Volver a WhatsApp</button>
-        </a>
+        <button class="secondary" type="button" onclick="location.reload()">Agendar otra cita</button>
       </div>
     </section>
   </div>
 
   <script>
     const qs = new URLSearchParams(location.search);
-    const tenantId = qs.get('tenant_id') || 'cf438c34-4bc3-4fc6-a89c-1844e95ccf4d';
-    const botWa = (qs.get('wa') || '584262336309').replace(/\D/g, '');
+    const tenantId = qs.get('tenant_id') || '04e2051a-1aa3-4dd0-a3b5-90ff89fdeec0';
     if (qs.get('phone')) document.getElementById('customerPhone').value = qs.get('phone');
 
     const state = {
@@ -320,7 +317,7 @@
     function renderDays() {
       const row = document.getElementById('daysRow');
       row.innerHTML = '';
-      const base = new Date('2026-12-20T12:00:00-04:00');
+      const base = new Date();
       for (let i = 0; i < 14; i++) {
         const d = new Date(base);
         d.setDate(base.getDate() + i);
@@ -388,16 +385,16 @@
     document.getElementById('toStep3').onclick = () => goStep(3);
     document.getElementById('toStep4').onclick = () => goStep(4);
 
-    document.getElementById('confirmIntentBtn').onclick = async () => {
+    document.getElementById('confirmBtn').onclick = async () => {
       const phone = document.getElementById('customerPhone').value.trim();
       const name = document.getElementById('customerName').value.trim();
       const barber = state.barbers[state.barberIndex];
       if (!phone || !state.slot) return setStatus('Completa tu teléfono y horario.', 'err');
 
-      const btn = document.getElementById('confirmIntentBtn');
+      const btn = document.getElementById('confirmBtn');
       btn.disabled = true;
       try {
-        const res = await fetch('/api/appointment-intents', {
+        const res = await fetch('/api/appointments', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -412,14 +409,13 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           btn.disabled = false;
-          return setStatus(`No se pudo crear la solicitud (${data.error || res.status}).`, 'err');
+          if (data.error === 'slot_already_booked') {
+            return setStatus('Ese horario ya fue ocupado. Elige otro.', 'err');
+          }
+          return setStatus(`No se pudo agendar la cita (${data.error || res.status}).`, 'err');
         }
-        const msg = `Quiero confirmar mi cita ${data.code} (${state.date} ${state.slot.time} con ${barber?.name || 'barbero'}).`;
-        const waUrl = `https://wa.me/${botWa}?text=${encodeURIComponent(msg)}`;
-        document.getElementById('intentCode').textContent = data.code;
-        document.getElementById('waReturnLink').href = waUrl;
         document.getElementById('doneBox').style.display = 'block';
-        setStatus('Solicitud lista. Abre WhatsApp y responde CONFIRMAR.', 'ok');
+        setStatus('¡Listo! Tu cita quedó guardada.', 'ok');
       } catch {
         btn.disabled = false;
         setStatus('Error de conexión.', 'err');
