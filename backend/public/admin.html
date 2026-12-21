@@ -1,6 +1,8 @@
 ﻿<!doctype html>
 <html lang="es">
 <head>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#111827">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Barberia · Calendario</title>
@@ -417,5 +419,10 @@
     const existing = getSession();
     if (existing?.token) showDash(existing);
   </script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js");
+  }
+</script>
 </body>
 </html>
