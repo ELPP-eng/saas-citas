@@ -2,6 +2,7 @@
   "name": "SaaS Citas - Panel Barbero",
   "short_name": "Citas Barbero",
   "start_url": "/admin.html",
+  "scope": "/admin.html",
   "display": "standalone",
   "background_color": "#111827",
   "theme_color": "#111827",
