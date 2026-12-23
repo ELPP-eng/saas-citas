@@ -3,38 +3,51 @@ const pool = require('../db/pool');
 const { verifyToken } = require('./auth');
 const router = express.Router();
 
-const ALLOWED_STATUSES = ['pending', 'confirmed', 'cancelled', 'completed'];
-
+// Listar citas (oculta canceladas y limpia las que ya pasaron hace más de 24 horas)
 router.get('/', async (req, res) => {
   const { tenant_id, date, barber_id } = req.query;
   if (!tenant_id) {
     return res.status(400).json({ error: 'tenant_id_required' });
   }
 
-  const conditions = ['a.tenant_id = $1'];
-  const params = [tenant_id];
-
-  if (date) {
-    params.push(date);
-    conditions.push(`(a.starts_at AT TIME ZONE 'America/Caracas')::date = $${params.length}::date`);
-  }
-  if (barber_id && barber_id !== 'all') {
-    params.push(barber_id);
-    conditions.push(`a.barber_id = $${params.length}`);
-  }
-
   try {
+    const params = [tenant_id];
+    let where = `
+      a.tenant_id = $1
+      AND a.status != 'cancelled'
+      AND a.starts_at >= NOW() - INTERVAL '24 hours'
+    `;
+
+    if (date) {
+      params.push(date);
+      where += ` AND (a.starts_at AT TIME ZONE 'America/Caracas')::date = $${params.length}::date`;
+    }
+
+    if (barber_id) {
+      params.push(barber_id);
+      where += ` AND a.barber_id = $${params.length}`;
+    }
+
     const { rows } = await pool.query(
-      `SELECT a.id, a.tenant_id, a.service_id, s.name AS service_name,
-              a.barber_id, u.name AS barber_name,
-              a.customer_name, a.customer_phone, a.starts_at, a.status, a.created_at
+      `SELECT
+         a.id,
+         a.tenant_id,
+         a.barber_id,
+         a.service_id,
+         a.customer_name,
+         a.customer_phone,
+         a.starts_at,
+         a.status,
+         s.name AS service_name,
+         s.price_usd,
+         s.duration_min
        FROM appointments a
        LEFT JOIN services s ON s.id = a.service_id
-       LEFT JOIN staff_users u ON u.id = a.barber_id
-       WHERE ${conditions.join(' AND ')}
+       WHERE ${where}
        ORDER BY a.starts_at ASC`,
       params
     );
+
     res.json(rows);
   } catch (err) {
     console.error(err);
@@ -42,40 +55,50 @@ router.get('/', async (req, res) => {
   }
 });
 
+// Crear una nueva cita (público para reservar.html)
 router.post('/', async (req, res) => {
   const { tenant_id, service_id, barber_id, customer_name, customer_phone, starts_at } = req.body;
+
   if (!tenant_id || !customer_phone || !starts_at) {
-    return res.status(400).json({ error: 'tenant_id_customer_phone_and_starts_at_required' });
+    return res.status(400).json({ error: 'missing_fields' });
   }
+
   try {
-    const conflictQuery = barber_id
-      ? `SELECT id FROM appointments
-         WHERE tenant_id = $1
-           AND starts_at = $2
-           AND barber_id = $3
-           AND status IN ('pending', 'confirmed')
-         LIMIT 1`
-      : `SELECT id FROM appointments
-         WHERE tenant_id = $1
-           AND starts_at = $2
-           AND status IN ('pending', 'confirmed')
-         LIMIT 1`;
+    // Verificar si ese horario ya está ocupado para ese barbero
+    const checkParams = [tenant_id, starts_at];
+    let checkWhere = `
+      tenant_id = $1
+      AND starts_at = $2::timestamptz
+      AND status IN ('pending', 'confirmed')
+    `;
+    if (barber_id) {
+      checkParams.push(barber_id);
+      checkWhere += ` AND barber_id = $3`;
+    }
 
-    const conflictParams = barber_id
-      ? [tenant_id, starts_at, barber_id]
-      : [tenant_id, starts_at];
+    const existing = await pool.query(
+      `SELECT id FROM appointments WHERE ${checkWhere} LIMIT 1`,
+      checkParams
+    );
 
-    const conflict = await pool.query(conflictQuery, conflictParams);
-    if (conflict.rows.length > 0) {
+    if (existing.rows.length > 0) {
       return res.status(409).json({ error: 'slot_already_booked' });
     }
 
     const { rows } = await pool.query(
-      `INSERT INTO appointments (tenant_id, service_id, barber_id, customer_name, customer_phone, starts_at)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, tenant_id, service_id, barber_id, customer_name, customer_phone, starts_at, status, created_at`,
-      [tenant_id, service_id || null, barber_id || null, customer_name || null, customer_phone, starts_at]
+      `INSERT INTO appointments (tenant_id, service_id, barber_id, customer_name, customer_phone, starts_at, status)
+       VALUES ($1, $2, $3, $4, $5, $6::timestamptz, 'pending')
+       RETURNING *`,
+      [
+        tenant_id,
+        service_id || null,
+        barber_id || null,
+        customer_name ? String(customer_name).trim() : null,
+        String(customer_phone).trim(),
+        starts_at
+      ]
     );
+
     res.status(201).json(rows[0]);
   } catch (err) {
     console.error(err);
@@ -83,7 +106,8 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.patch('/:id', async (req, res) => {
+// Cambiar estado de la cita (Listo / Cancelar)
+router.patch('/:id/status', async (req, res) => {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
   const session = verifyToken(token);
@@ -91,26 +115,33 @@ router.patch('/:id', async (req, res) => {
     return res.status(401).json({ error: 'unauthorized' });
   }
 
-  const { id } = req.params;
-  const { status, barber_id } = req.body;
-  const tenantId = session.tenant_id;
-
-  if (status && !ALLOWED_STATUSES.includes(status)) {
+  const { status } = req.body;
+  if (!['completed', 'cancelled', 'confirmed', 'pending'].includes(status)) {
     return res.status(400).json({ error: 'invalid_status' });
   }
 
   try {
+    const params = [status, req.params.id, session.tenant_id];
+    let extraWhere = '';
+
+    // Si es barbero normal, solo puede modificar sus propias citas
+    if (session.role === 'barber') {
+      params.push(session.id);
+      extraWhere = ' AND barber_id = $4';
+    }
+
     const { rows } = await pool.query(
       `UPDATE appointments
-       SET status = COALESCE($1, status),
-           barber_id = COALESCE($2, barber_id)
-       WHERE id = $3 AND tenant_id = $4
-       RETURNING id, tenant_id, service_id, barber_id, customer_name, customer_phone, starts_at, status, created_at`,
-      [status || null, barber_id || null, id, tenantId]
+       SET status = $1
+       WHERE id = $2 AND tenant_id = $3${extraWhere}
+       RETURNING id, status`,
+      params
     );
-    if (rows.length === 0) {
+
+    if (!rows.length) {
       return res.status(404).json({ error: 'appointment_not_found' });
     }
+
     res.json(rows[0]);
   } catch (err) {
     console.error(err);

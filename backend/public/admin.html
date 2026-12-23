@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#111827" />
   <link rel="apple-touch-icon" href="/icon-192.jpeg" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Citas Barbero" />
 
@@ -472,7 +472,9 @@
       try {
         const res = await fetch(url, { headers: authHeaders() });
         const list = res.ok ? await res.json() : [];
-        const items = Array.isArray(list) ? list : (list.appointments || []);
+        const items = (Array.isArray(list) ? list : (list.appointments || []))
+          .filter(a => a.status !== 'cancelled');
+
         countEl.textContent = items.length;
 
         if (!items.length) {
@@ -487,15 +489,25 @@
             hour: '2-digit',
             minute: '2-digit'
           });
+          const isDone = a.status === 'completed';
+
           const div = document.createElement('div');
           div.className = 'appt-item';
+          if (isDone) div.style.opacity = '0.6';
+
           div.innerHTML = `
             <div>
-              <div class="appt-time">${timeStr} · ${a.customer_name || 'Cliente'}</div>
+              <div class="appt-time" style="${isDone ? 'color:#86efac;' : ''}">${timeStr} · ${a.customer_name || 'Cliente'}</div>
               <div class="appt-meta">${a.customer_phone || ''}${a.service_name ? ` · ${a.service_name}` : ''}</div>
             </div>
             <div class="appt-actions">
-              <span class="badge">${a.status || 'pending'}</span>
+              ${isDone
+                ? `<span class="badge" style="color:#86efac; border-color:#16a34a;">Listo</span>`
+                : `
+                  <button type="button" class="mini-btn" style="background:#16a34a;" onclick="updateApptStatus('${a.id}', 'completed')">Listo</button>
+                  <button type="button" class="mini-btn" style="background:#dc2626;" onclick="updateApptStatus('${a.id}', 'cancelled')">Cancelar</button>
+                `
+              }
             </div>
           `;
           wrap.appendChild(div);
@@ -503,6 +515,22 @@
       } catch {
         wrap.textContent = 'No se pudieron cargar las citas.';
       }
+    }
+
+    async function updateApptStatus(id, status) {
+      if (status === 'cancelled' && !confirm('¿Seguro que deseas cancelar esta cita? La hora volverá a quedar libre.')) {
+        return;
+      }
+      const res = await fetch(`/api/appointments/${id}/status`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ status })
+      });
+      if (!res.ok) {
+        alert('No se pudo actualizar la cita.');
+        return;
+      }
+      loadAppointments();
     }
 
     // Bloquear disponibilidad
