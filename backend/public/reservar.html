@@ -339,7 +339,7 @@
       chipBtn.classList.add('active');
 
       const barber = state.barbers[state.barberIndex];
-      const url = `/api/availability?tenant_id=${encodeURIComponent(tenantId)}&date=${encodeURIComponent(iso)}${barber ? `&barber_id=${encodeURIComponent(barber.id)}` : ''}`;
+      const url = `/api/availability?tenant_id=${encodeURIComponent(tenantId)}&date=${encodeURIComponent(iso)}${barber ? `&barber_id=${encodeURIComponent(barber.id)}` : ''}${state.service ? `&service_id=${encodeURIComponent(state.service.id)}` : ''}`;
       const res = await fetch(url);
       const data = await res.json().catch(() => ({ slots: [] }));
       const slots = Array.isArray(data.slots) ? data.slots : [];
