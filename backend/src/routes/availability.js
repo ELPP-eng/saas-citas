@@ -13,6 +13,19 @@ function minutesToTime(mins) {
   return `${h}:${m}`;
 }
 
+// Fecha y hora actual en America/Caracas
+function getNowCaracas() {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-CA', { timeZone: 'America/Caracas' }); // YYYY-MM-DD
+  const timeStr = now.toLocaleTimeString('en-GB', {
+    timeZone: 'America/Caracas',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  });
+  return { dateStr, nowMin: timeToMinutes(timeStr) };
+}
+
 router.get('/', async (req, res) => {
   const { tenant_id, date, barber_id, service_id } = req.query;
   if (!tenant_id || !date) {
@@ -32,9 +45,9 @@ router.get('/', async (req, res) => {
       }
     }
 
-    // 2. Generar bloques base (09:00 a 18:00 según la duración del servicio)
+    // 2. Generar bloques base (09:00 a 20:00 según la duración del servicio)
     const startMin = 9 * 60;
-    const endMin = 18 * 60;
+    const endMin = 20 * 60;
     const baseSlots = [];
     for (let m = startMin; m <= endMin - step; m += step) {
       baseSlots.push(minutesToTime(m));
@@ -82,14 +95,20 @@ router.get('/', async (req, res) => {
       )
     );
 
-    // 5. Armar slots con ISO en -04:00 (America/Caracas)
+    // 5. Hora actual para bloquear horas que ya pasaron si la fecha es hoy
+    const { dateStr: todayCaracas, nowMin } = getNowCaracas();
+    const isToday = date === todayCaracas;
+    const isPastDay = date < todayCaracas;
+
+    // 6. Armar slots con ISO en -04:00 (America/Caracas)
     const slots = baseSlots.map(time => {
       const slotMin = timeToMinutes(time);
       const blockedByRange = timeOffRows.some(r => {
         if (r.all_day || !r.start_time || !r.end_time) return false;
         return slotMin >= timeToMinutes(r.start_time) && slotMin < timeToMinutes(r.end_time);
       });
-      const available = !fullDayBlocked && !blockedByRange && !bookedTimes.has(time);
+      const alreadyPassed = isPastDay || (isToday && slotMin <= nowMin);
+      const available = !fullDayBlocked && !blockedByRange && !bookedTimes.has(time) && !alreadyPassed;
 
       return {
         time,
@@ -101,7 +120,7 @@ router.get('/', async (req, res) => {
     res.json({
       date,
       duration_min: step,
-      closed: fullDayBlocked,
+      closed: fullDayBlocked || isPastDay,
       slots
     });
   } catch (err) {
