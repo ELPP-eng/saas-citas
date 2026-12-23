@@ -1,428 +1,633 @@
 ﻿<!doctype html>
 <html lang="es">
 <head>
-  <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#111827">
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Barberia · Calendario</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Barbería · Panel Admin</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#111827" />
+  <link rel="apple-touch-icon" href="/icon-192.jpeg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Citas Barbero" />
+
   <style>
     :root {
-      --bg: #090d16;
-      --surface: #111827;
-      --surface-2: #1f2937;
-      --border: rgba(255,255,255,0.09);
-      --text: #f9fafb;
-      --muted: #9ca3af;
-      --accent: #f59e0b;
-      --ok: #10b981;
-      --danger: #ef4444;
+      --bg: #0b0d12;
+      --surface: #141821;
+      --surface-2: #1c2230;
+      --border: #2a3244;
+      --text: #f5f7fb;
+      --muted: #9aa4b8;
+      --accent: #f97316;
+      --accent-2: #ea580c;
+      --ok: #16a34a;
+      --err: #dc2626;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      min-height: 100vh;
       font-family: system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top, #172033, var(--bg) 55%);
+      background: radial-gradient(circle at 50% -10%, rgba(249,115,22,.16), transparent 50%), var(--bg);
       color: var(--text);
-      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: 16px 12px 48px;
     }
-    .app { max-width: 540px; margin: 0 auto; padding: 16px 14px 48px; }
-    .box, .card {
-      background: rgba(17, 24, 39, 0.94);
+    .wrap { width: 100%; max-width: 560px; }
+
+    /* Login */
+    .login-card {
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
+      border-radius: 20px;
+      padding: 24px 20px;
+      margin-top: 40px;
     }
-    h1, h2, h3 { margin: 0 0 4px; font-size: 20px; }
-    h3 { font-size: 15px; }
-    .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-top: 10px; }
+    .login-card h1 { margin: 0 0 6px; font-size: 22px; }
+    .sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
     input, select {
-      width: 100%; margin-top: 6px; padding: 11px 13px;
-      border-radius: 12px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 14px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
     }
-    button {
-      width: 100%; margin-top: 12px; padding: 12px;
-      border-radius: 12px; border: 0; font-weight: 700; font-size: 15px;
-      cursor: pointer; background: var(--accent); color: #111827;
+    .btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
     }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .pill { background: var(--surface-2); border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px; font-size: 12px; }
-    .ghost { width: auto; margin: 0; padding: 7px 11px; font-size: 13px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-
-    .cal-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: none; }
-    .cal-strip::-webkit-scrollbar { display: none; }
-    .day-btn {
-      flex: 0 0 68px; margin: 0; padding: 10px 6px; border-radius: 14px;
-      background: var(--surface); color: var(--text); border: 1px solid var(--border);
-      display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 600;
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-ghost {
+      width: auto;
+      margin: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .day-btn small { font-size: 11px; color: var(--muted); text-transform: uppercase; }
-    .day-btn span { font-size: 17px; }
-    .day-btn.active { background: var(--accent); color: #111827; border-color: transparent; }
-    .day-btn.active small { color: #111827; }
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+    }
 
-    .filters { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
-    .filters select { margin: 0; flex: 1; }
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .header h2 { margin: 0; font-size: 20px; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .client-link {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 12px;
+      color: #fb923c;
+      text-decoration: none;
+      font-weight: 600;
+    }
 
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px; text-align: center; }
-    .stat b { display: block; font-size: 18px; color: var(--accent); }
-    .stat span { font-size: 11px; color: var(--muted); }
+    /* Days strip */
+    .days-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .day-chip {
+      padding: 8px 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-align: center;
+      cursor: pointer;
+    }
+    .day-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 800;
+    }
+    .day-chip .dow { font-size: 10px; text-transform: uppercase; opacity: .85; }
+    .day-chip .num { font-size: 14px; font-weight: 700; margin-top: 2px; }
 
-    .card { margin-bottom: 10px; padding: 14px; }
-    .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .time-tag { font-size: 16px; font-weight: 800; color: var(--accent); }
-    .badge { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: var(--surface-2); text-transform: uppercase; }
-    .badge.confirmed { background: rgba(16,185,129,0.18); color: #6ee7b7; }
-    .badge.cancelled { background: rgba(239,68,68,0.18); color: #fca5a5; }
-    .assign { margin-top: 8px; }
-    .assign select { margin-top: 4px; padding: 8px 10px; font-size: 13px; }
-    .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-    .actions button { margin: 0; padding: 10px 8px; font-size: 13px; }
-    .btn-ok { background: var(--ok); color: #052e16; }
-    .btn-done { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-    .btn-no { background: rgba(239,68,68,0.16); color: #fecaca; border: 1px solid rgba(239,68,68,0.35); }
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .filters select { flex: 1.4; }
+    .filters input[type="date"] { flex: 1; }
 
-    .off-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .off-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); margin-top: 10px; }
-    .off-check input { width: auto; margin: 0; }
-    .off-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 12px; background: var(--surface-2); margin-top: 8px; font-size: 13px; }
-    .del-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; background: rgba(239,68,68,0.2); color: #fecaca; }
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .stat-card { text-align: center; padding: 14px; }
+    .stat-num { font-size: 24px; font-weight: 900; color: var(--accent); line-height: 1.1; }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-    .err { color: #fca5a5; font-size: 13px; margin-top: 10px; }
-    .hidden { display: none; }
-    a { color: var(--accent); font-size: 13px; text-decoration: none; }
+    .appt-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .appt-time { font-weight: 800; color: #fdba74; font-size: 14px; }
+    .appt-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .appt-actions { display: flex; gap: 6px; }
+    .mini-btn {
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+      font-size: 13px;
+    }
+    .check-row input { width: auto; }
+    .time-range {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* Services Admin */
+    .svc-row {
+      display: grid;
+      grid-template-columns: 1fr 68px 68px auto;
+      gap: 6px;
+      align-items: center;
+    }
+    .svc-add-grid {
+      display: grid;
+      grid-template-columns: 1fr 78px 78px;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .svc-row input, .svc-add-grid input { padding: 8px; font-size: 13px; }
+
+    .status {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      display: none;
+    }
+    .status.show { display: block; }
+    .status.ok { background: rgba(22,163,74,.18); border: 1px solid rgba(22,163,74,.5); color: #bbf7d0; }
+    .status.err { background: rgba(220,38,38,.16); border: 1px solid rgba(220,38,38,.45); color: #fecaca; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <section id="loginView" class="box">
-      <h1>Acceso Barberos</h1>
-      <div class="sub">Ingresa con tu usuario y contraseña para ver tu calendario.</div>
-      <form id="loginForm">
-        <label>Usuario
-          <input id="username" autocomplete="username" placeholder="ej. junior" required />
-        </label>
-        <label>Contraseña
-          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required />
-        </label>
-        <button type="submit">Entrar al calendario</button>
-        <div id="loginErr" class="err"></div>
-      </form>
+  <div class="wrap">
+    <!-- Pantalla de Login -->
+    <section id="loginView" class="login-card">
+      <h1>Panel Barbero</h1>
+      <p class="sub">Inicia sesión para ver tus citas y gestionar tu horario.</p>
+      <label for="loginUser">Usuario</label>
+      <input id="loginUser" type="text" placeholder="Ej. junior o luis" autocomplete="username" />
+      <label for="loginPass">Contraseña</label>
+      <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" />
+      <button class="btn" id="loginBtn" type="button">Entrar</button>
+      <div id="loginStatus" class="status"></div>
     </section>
 
-    <section id="dashView" class="hidden">
-      <div class="topbar">
+    <!-- Panel Principal -->
+    <main id="appView" style="display:none;">
+      <div class="header">
         <div>
-          <h2 id="staffTitle">Calendario</h2>
-          <a id="reserveLink" href="#" target="_blank">Abrir enlace de cliente</a>
+          <h2 id="welcomeTitle">Hola</h2>
+          <a id="clientLink" class="client-link" href="#" target="_blank" rel="noopener">Abrir enlace de cliente</a>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <span id="rolePill" class="pill">barber</span>
-          <button class="ghost" id="logoutBtn" type="button">Salir</button>
+        <div class="header-actions">
+          <span id="roleBadge" class="badge">-</span>
+          <button id="logoutBtn" class="btn-ghost" type="button">Salir</button>
         </div>
       </div>
 
-      <div id="calStrip" class="cal-strip"></div>
+      <!-- Tira de 7 días -->
+      <div id="daysRow" class="days-row"></div>
 
+      <!-- Filtros: Barbero (solo owner) + Fecha -->
       <div class="filters">
         <select id="barberFilter">
-          <option value="all">Todos los barberos</option>
+          <option value="">Todos los barberos</option>
         </select>
-        <input type="date" id="datePicker" style="width:auto;margin:0;" />
+        <input id="dateInput" type="date" />
       </div>
 
-      <div class="stats">
-        <div class="stat"><b id="cntPending">0</b><span>Pendientes</span></div>
-        <div class="stat"><b id="cntConfirmed">0</b><span>Confirmadas</span></div>
-        <div class="stat"><b id="cntTotal">0</b><span>Del día</span></div>
+      <!-- Contador del día -->
+      <div class="card stat-card">
+        <div class="stat-num" id="dayCount">0</div>
+        <div class="stat-lbl">Del día</div>
       </div>
 
-      <div id="list"></div>
+      <!-- Lista de citas -->
+      <div class="card">
+        <div id="apptsList" style="font-size:13px; color:#9aa4b8;">Cargando citas...</div>
+      </div>
 
-      <div class="card" style="margin-top:14px;">
-        <h3>No voy a trabajar este día / hora</h3>
-        <div class="sub" style="margin-bottom:6px;">Bloquea un día completo o un rango de horas para la fecha seleccionada.</div>
+      <!-- Bloqueo de disponibilidad -->
+      <section class="card">
+        <h3 style="margin:0 0 4px; font-size:15px;">No voy a trabajar este día / hora</h3>
+        <p class="sub" style="margin-bottom:10px;">Bloquea un día completo o un rango de horas para la fecha seleccionada.</p>
 
-        <label class="off-check">
-          <input type="checkbox" id="allDayCheck" checked />
-          Todo el día libre
+        <label class="check-row" style="margin:4px 0 8px;">
+          <input id="allDayCheck" type="checkbox" checked />
+          <span>Todo el día libre</span>
         </label>
 
-        <div id="timeRangeBox" class="off-grid hidden">
-          <label>Desde
-            <input type="time" id="startTime" value="12:00" />
-          </label>
-          <label>Hasta
-            <input type="time" id="endTime" value="15:00" />
-          </label>
+        <div id="timeRangeBox" class="time-range" style="display:none;">
+          <div>
+            <label for="offStart" style="margin-top:0;">Desde</label>
+            <input id="offStart" type="time" value="12:00" />
+          </div>
+          <div>
+            <label for="offEnd" style="margin-top:0;">Hasta</label>
+            <input id="offEnd" type="time" value="14:00" />
+          </div>
         </div>
 
-        <label>Motivo (opcional)
-          <input type="text" id="offReason" placeholder="Ej. Diligencia médica" />
-        </label>
+        <label for="offReason" style="margin-top:4px;">Motivo (opcional)</label>
+        <input id="offReason" type="text" placeholder="Ej. Diligencia médica" />
 
-        <button type="button" id="saveOffBtn">Bloquear disponibilidad</button>
-        <div id="offList"></div>
-      </div>
-    </section>
+        <button id="blockBtn" class="btn" type="button">Bloquear disponibilidad</button>
+        <div id="blockStatus" class="status"></div>
+      </section>
+
+      <!-- Servicios y Precios (Solo visible para owner) -->
+      <section id="servicesAdminCard" class="card" style="display:none;">
+        <h3 style="margin:0 0 4px; font-size:15px;">Servicios y Precios</h3>
+        <p class="sub" style="margin-bottom:12px;">Edita nombre, duración en minutos (30, 45, 50, 60) y precio en USD.</p>
+
+        <div id="adminServicesList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
+
+        <div style="border-top:1px solid #2a3244; padding-top:12px;">
+          <div style="font-size:13px; font-weight:700; margin-bottom:8px;">Agregar nuevo servicio</div>
+          <div class="svc-add-grid">
+            <input id="newSvcName" type="text" placeholder="Ej. Cejas" />
+            <input id="newSvcDur" type="number" min="15" step="5" value="30" placeholder="Min" />
+            <input id="newSvcPrice" type="number" min="0" step="0.5" placeholder="$" />
+          </div>
+          <button type="button" class="btn" style="margin-top:0;" onclick="createAdminService()">+ Agregar servicio</button>
+        </div>
+        <div id="svcStatus" class="status"></div>
+      </section>
+    </main>
   </div>
 
   <script>
-    const params = new URLSearchParams(location.search);
-    const defaultTenant = params.get('tenant_id') || '04e2051a-1aa3-4dd0-a3b5-90ff89fdeec0';
-    const STORAGE_KEY = 'saas_citas_session';
-
-    let currentSession = null;
-    let staffList = [];
-    let selectedDate = '2026-12-21';
-
-    function getSession() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch { return null; }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
 
-    function formatIsoDate(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+    let currentUser = null;
+    let selectedDate = new Date().toISOString().slice(0, 10);
+
+    function showStatus(id, msg, type) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `status show ${type}`;
+      setTimeout(() => { el.className = 'status'; }, 3500);
     }
 
-    function renderStrip() {
-      const strip = document.getElementById('calStrip');
-      const base = new Date(selectedDate + 'T12:00:00');
-      const start = new Date(base);
-      start.setDate(base.getDate() - 2);
-
-      const days = [];
-      for (let i = 0; i < 10; i++) {
-        const d = new Date(start);
-        d.setDate(start.getDate() + i);
-        const iso = formatIsoDate(d);
-        const label = d.toLocaleDateString('es-VE', { weekday: 'short' }).replace('.', '');
-        const num = d.getDate();
-        days.push(`
-          <button type="button" class="day-btn ${iso === selectedDate ? 'active' : ''}" onclick="pickDate('${iso}')">
-            <small>${label}</small>
-            <span>${num}</span>
-          </button>
-        `);
-      }
-      strip.innerHTML = days.join('');
-      document.getElementById('datePicker').value = selectedDate;
+    function getToken() {
+      return localStorage.getItem('token') || '';
     }
 
-    window.pickDate = (iso) => {
-      selectedDate = iso;
-      renderStrip();
-      loadAppts();
-      loadTimeOff();
-    };
-
-    async function loadStaff() {
-      const res = await fetch('/api/staff', {
-        headers: { 'Authorization': `Bearer ${currentSession.token}` }
-      });
-      if (!res.ok) return;
-      staffList = await res.json();
-      const sel = document.getElementById('barberFilter');
-      sel.innerHTML = '<option value="all">Todos los barberos</option>' +
-        staffList.map(s => `<option value="${s.id}">${s.name} (${s.role})</option>`).join('');
-
-      if (currentSession.user.role === 'barber') {
-        sel.value = currentSession.user.id;
-      }
-    }
-
-    async function loadAppts() {
-      const barberId = document.getElementById('barberFilter').value || 'all';
-      const url = `/api/appointments?tenant_id=${encodeURIComponent(currentSession.user.tenant_id)}&date=${encodeURIComponent(selectedDate)}&barber_id=${encodeURIComponent(barberId)}`;
-      const res = await fetch(url);
-      const rows = await res.json();
-
-      document.getElementById('cntPending').textContent = rows.filter(r => r.status === 'pending').length;
-      document.getElementById('cntConfirmed').textContent = rows.filter(r => r.status === 'confirmed').length;
-      document.getElementById('cntTotal').textContent = rows.length;
-
-      const list = document.getElementById('list');
-      if (!rows.length) {
-        list.innerHTML = `<div class="card">No hay citas para el ${selectedDate}.</div>`;
-        return;
-      }
-
-      const barberOptions = '<option value="">Sin asignar</option>' +
-        staffList.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
-
-      list.innerHTML = rows.map(r => {
-        const hora = new Date(r.starts_at).toLocaleTimeString('es-VE', {
-          timeZone: 'America/Caracas', hour: '2-digit', minute: '2-digit'
-        });
-        return `
-          <div class="card">
-            <div class="row">
-              <div>
-                <div class="time-tag">${hora}</div>
-                <strong>${r.customer_name || 'Cliente'}</strong>
-                <div style="color:var(--muted);font-size:13px;">${r.customer_phone} · ${r.service_name || 'Servicio'}</div>
-              </div>
-              <span class="badge ${r.status}">${r.status}</span>
-            </div>
-            <div class="assign">
-              <select onchange="assignBarber('${r.id}', this.value)">
-                ${barberOptions.replace(`value="${r.barber_id}"`, `value="${r.barber_id}" selected`)}
-              </select>
-            </div>
-            <div class="actions">
-              <button class="btn-ok" onclick="setStatus('${r.id}', 'confirmed')">Confirmar</button>
-              <button class="btn-done" onclick="setStatus('${r.id}', 'completed')">Listo</button>
-              <button class="btn-no" onclick="setStatus('${r.id}', 'cancelled')">Cancelar</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function loadTimeOff() {
-      const barberId = document.getElementById('barberFilter').value || 'all';
-      const url = `/api/time-off?date=${encodeURIComponent(selectedDate)}&barber_id=${encodeURIComponent(barberId)}`;
-      const res = await fetch(url, {
-        headers: { 'Authorization': `Bearer ${currentSession.token}` }
-      });
-      if (!res.ok) return;
-      const rows = await res.json();
-      const wrap = document.getElementById('offList');
-      if (!rows.length) {
-        wrap.innerHTML = '';
-        return;
-      }
-      wrap.innerHTML = rows.map(o => {
-        const rango = o.all_day ? 'Todo el día' : `${String(o.start_time).slice(0,5)} - ${String(o.end_time).slice(0,5)}`;
-        return `
-          <div class="off-item">
-            <div>
-              <strong>${o.barber_name || 'Barbero'}</strong> · ${rango}
-              ${o.reason ? `<div style="color:var(--muted);font-size:12px;">${o.reason}</div>` : ''}
-            </div>
-            <button type="button" class="del-btn" onclick="deleteTimeOff('${o.id}')">Quitar</button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.deleteTimeOff = async (id) => {
-      await fetch(`/api/time-off/${id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${currentSession.token}` }
-      });
-      loadTimeOff();
-    };
-
-    document.getElementById('allDayCheck').addEventListener('change', (e) => {
-      document.getElementById('timeRangeBox').classList.toggle('hidden', e.target.checked);
-    });
-
-    document.getElementById('saveOffBtn').addEventListener('click', async () => {
-      const allDay = document.getElementById('allDayCheck').checked;
-      const barberFilterVal = document.getElementById('barberFilter').value;
-      const payload = {
-        day_date: selectedDate,
-        all_day: allDay,
-        start_time: allDay ? null : document.getElementById('startTime').value,
-        end_time: allDay ? null : document.getElementById('endTime').value,
-        reason: document.getElementById('offReason').value.trim() || null,
-        barber_id: barberFilterVal !== 'all' ? barberFilterVal : null
+    function authHeaders() {
+      return {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getToken()}`
       };
-      const res = await fetch('/api/time-off', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${currentSession.token}`
-        },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        document.getElementById('offReason').value = '';
-        loadTimeOff();
-      }
-    });
-
-    async function patchAppt(id, payload) {
-      const res = await fetch(`/api/appointments/${id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${currentSession.token}`
-        },
-        body: JSON.stringify(payload)
-      });
-      if (res.status === 401) {
-        localStorage.removeItem(STORAGE_KEY);
-        location.reload();
-        return;
-      }
-      loadAppts();
     }
 
-    window.setStatus = (id, status) => patchAppt(id, { status });
-    window.assignBarber = (id, barber_id) => patchAppt(id, { barber_id: barber_id || null });
-
-    async function showDash(session) {
-      currentSession = session;
-      document.getElementById('loginView').classList.add('hidden');
-      document.getElementById('dashView').classList.remove('hidden');
-      document.getElementById('staffTitle').textContent = `Hola, ${session.user.name}`;
-      document.getElementById('rolePill').textContent = session.user.role;
-      document.getElementById('reserveLink').href = `/reservar.html?tenant_id=${encodeURIComponent(session.user.tenant_id)}`;
-      renderStrip();
-      await loadStaff();
-      await loadAppts();
-      await loadTimeOff();
-    }
-
-    document.getElementById('datePicker').addEventListener('change', (e) => {
-      if (e.target.value) window.pickDate(e.target.value);
-    });
-    document.getElementById('barberFilter').addEventListener('change', () => {
-      loadAppts();
-      loadTimeOff();
+    // Toggle horas si desmarca "Todo el día libre"
+    document.getElementById('allDayCheck').addEventListener('change', (e) => {
+      document.getElementById('timeRangeBox').style.display = e.target.checked ? 'none' : 'grid';
     });
 
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const errEl = document.getElementById('loginErr');
-      errEl.textContent = '';
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tenant_id: defaultTenant,
-          username: document.getElementById('username').value.trim(),
-          password: document.getElementById('password').value
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        errEl.textContent = 'Usuario o contraseña incorrectos.';
-        return;
+    // Login
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const username = document.getElementById('loginUser').value.trim();
+      const password = document.getElementById('loginPass').value;
+      if (!username || !password) return showStatus('loginStatus', 'Completa usuario y contraseña.', 'err');
+
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.token) {
+          btn.disabled = false;
+          return showStatus('loginStatus', 'Usuario o contraseña incorrectos.', 'err');
+        }
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        currentUser = data.user;
+        initDashboard();
+      } catch {
+        btn.disabled = false;
+        showStatus('loginStatus', 'Error de conexión.', 'err');
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      showDash(data);
     });
 
     document.getElementById('logoutBtn').addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY);
-      location.reload();
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      currentUser = null;
+      document.getElementById('appView').style.display = 'none';
+      document.getElementById('loginView').style.display = 'block';
     });
 
-    const existing = getSession();
-    if (existing?.token) showDash(existing);
+    async function initDashboard() {
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('appView').style.display = 'block';
+
+      document.getElementById('welcomeTitle').textContent = `Hola, ${currentUser.name || currentUser.username}`;
+      document.getElementById('roleBadge').textContent = currentUser.role || 'barber';
+      document.getElementById('clientLink').href = `/reservar.html?tenant_id=${encodeURIComponent(currentUser.tenant_id)}`;
+      document.getElementById('dateInput').value = selectedDate;
+
+      renderDaysStrip();
+      await loadBarbersFilter();
+      await loadAppointments();
+      await loadAdminServices();
+    }
+
+    function renderDaysStrip() {
+      const row = document.getElementById('daysRow');
+      row.innerHTML = '';
+      const base = new Date();
+      base.setDate(base.getDate() - 2);
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(base);
+        d.setDate(base.getDate() + i);
+        const iso = d.toISOString().slice(0, 10);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `day-chip ${iso === selectedDate ? 'active' : ''}`;
+        btn.innerHTML = `
+          <div class="dow">${d.toLocaleDateString('es-VE', { weekday: 'short' })}</div>
+          <div class="num">${d.getDate()}</div>
+        `;
+        btn.onclick = () => {
+          selectedDate = iso;
+          document.getElementById('dateInput').value = iso;
+          renderDaysStrip();
+          loadAppointments();
+        };
+        row.appendChild(btn);
+      }
+    }
+
+    document.getElementById('dateInput').addEventListener('change', (e) => {
+      if (!e.target.value) return;
+      selectedDate = e.target.value;
+      renderDaysStrip();
+      loadAppointments();
+    });
+
+    async function loadBarbersFilter() {
+      const sel = document.getElementById('barberFilter');
+      if (currentUser.role === 'barber') {
+        sel.innerHTML = `<option value="${currentUser.id}">${currentUser.name}</option>`;
+        sel.value = currentUser.id;
+        sel.style.display = 'none';
+        return;
+      }
+
+      sel.style.display = 'block';
+      const res = await fetch(`/api/staff/public?tenant_id=${encodeURIComponent(currentUser.tenant_id)}`);
+      const barbers = res.ok ? await res.json() : [];
+      sel.innerHTML = `<option value="">Todos los barberos</option>`;
+      barbers.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.id;
+        opt.textContent = `${b.name} (${b.role})`;
+        sel.appendChild(opt);
+      });
+      sel.onchange = () => loadAppointments();
+    }
+
+    async function loadAppointments() {
+      const wrap = document.getElementById('apptsList');
+      const countEl = document.getElementById('dayCount');
+      const barberId = currentUser.role === 'barber'
+        ? currentUser.id
+        : document.getElementById('barberFilter').value;
+
+      const url = `/api/appointments?tenant_id=${encodeURIComponent(currentUser.tenant_id)}&date=${encodeURIComponent(selectedDate)}${barberId ? `&barber_id=${encodeURIComponent(barberId)}` : ''}`;
+      try {
+        const res = await fetch(url, { headers: authHeaders() });
+        const list = res.ok ? await res.json() : [];
+        const items = Array.isArray(list) ? list : (list.appointments || []);
+        countEl.textContent = items.length;
+
+        if (!items.length) {
+          wrap.innerHTML = `No hay citas para el ${selectedDate}.`;
+          return;
+        }
+
+        wrap.innerHTML = '';
+        items.forEach(a => {
+          const timeStr = new Date(a.starts_at).toLocaleTimeString('es-VE', {
+            timeZone: 'America/Caracas',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+          const div = document.createElement('div');
+          div.className = 'appt-item';
+          div.innerHTML = `
+            <div>
+              <div class="appt-time">${timeStr} · ${a.customer_name || 'Cliente'}</div>
+              <div class="appt-meta">${a.customer_phone || ''}${a.service_name ? ` · ${a.service_name}` : ''}</div>
+            </div>
+            <div class="appt-actions">
+              <span class="badge">${a.status || 'pending'}</span>
+            </div>
+          `;
+          wrap.appendChild(div);
+        });
+      } catch {
+        wrap.textContent = 'No se pudieron cargar las citas.';
+      }
+    }
+
+    // Bloquear disponibilidad
+    document.getElementById('blockBtn').addEventListener('click', async () => {
+      const all_day = document.getElementById('allDayCheck').checked;
+      const start_time = all_day ? null : document.getElementById('offStart').value;
+      const end_time = all_day ? null : document.getElementById('offEnd').value;
+      const reason = document.getElementById('offReason').value.trim() || null;
+      const barber_id = currentUser.role === 'barber'
+        ? currentUser.id
+        : (document.getElementById('barberFilter').value || currentUser.id);
+
+      try {
+        const res = await fetch('/api/time-off', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({
+            tenant_id: currentUser.tenant_id,
+            barber_id,
+            day_date: selectedDate,
+            all_day,
+            start_time,
+            end_time,
+            reason
+          })
+        });
+        if (!res.ok) return showStatus('blockStatus', 'No se pudo bloquear el horario.', 'err');
+        document.getElementById('offReason').value = '';
+        showStatus('blockStatus', 'Disponibilidad bloqueada correctamente.', 'ok');
+      } catch {
+        showStatus('blockStatus', 'Error de conexión.', 'err');
+      }
+    });
+
+    // -------- Servicios y Precios (Solo owner) --------
+    async function loadAdminServices() {
+      const card = document.getElementById('servicesAdminCard');
+      if (!currentUser || currentUser.role !== 'owner') {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+
+      const res = await fetch(`/api/services?tenant_id=${encodeURIComponent(currentUser.tenant_id)}&include_inactive=true`);
+      const list = res.ok ? await res.json() : [];
+      const wrap = document.getElementById('adminServicesList');
+      wrap.innerHTML = '';
+
+      if (!list.length) {
+        wrap.innerHTML = '<div class="sub" style="margin:0;">Aún no hay servicios creados.</div>';
+        return;
+      }
+
+      list.forEach(s => {
+        const row = document.createElement('div');
+        row.className = 'svc-row';
+        row.innerHTML = `
+          <input id="svc-name-${s.id}" type="text" value="${s.name}" style="opacity:${s.active ? 1 : 0.45};" />
+          <input id="svc-dur-${s.id}" type="number" min="15" step="5" value="${s.duration_min}" title="Minutos" />
+          <input id="svc-price-${s.id}" type="number" min="0" step="0.5" value="${Number(s.price_usd)}" title="Precio USD" />
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="mini-btn" style="background:#16a34a;" onclick="saveAdminService('${s.id}')">OK</button>
+            <button type="button" class="mini-btn" style="background:${s.active ? '#dc2626' : '#475569'};" onclick="toggleAdminService('${s.id}', ${!s.active})">${s.active ? 'Off' : 'On'}</button>
+          </div>
+        `;
+        wrap.appendChild(row);
+      });
+    }
+
+    async function saveAdminService(id) {
+      const name = document.getElementById(`svc-name-${id}`).value.trim();
+      const duration_min = Number(document.getElementById(`svc-dur-${id}`).value);
+      const price_usd = Number(document.getElementById(`svc-price-${id}`).value);
+
+      const res = await fetch(`/api/services/${id}`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ name, duration_min, price_usd })
+      });
+      if (!res.ok) return showStatus('svcStatus', 'No se pudo actualizar el servicio.', 'err');
+      showStatus('svcStatus', 'Servicio actualizado.', 'ok');
+      loadAdminServices();
+    }
+
+    async function toggleAdminService(id, active) {
+      const res = await fetch(`/api/services/${id}`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ active })
+      });
+      if (!res.ok) return showStatus('svcStatus', 'No se pudo cambiar el estado.', 'err');
+      loadAdminServices();
+    }
+
+    async function createAdminService() {
+      const name = document.getElementById('newSvcName').value.trim();
+      const duration_min = Number(document.getElementById('newSvcDur').value);
+      const price_usd = Number(document.getElementById('newSvcPrice').value);
+      if (!name || !duration_min) return showStatus('svcStatus', 'Escribe nombre y duración.', 'err');
+
+      const res = await fetch('/api/services', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ name, duration_min, price_usd })
+      });
+      if (!res.ok) return showStatus('svcStatus', 'No se pudo crear el servicio.', 'err');
+      document.getElementById('newSvcName').value = '';
+      document.getElementById('newSvcPrice').value = '';
+      showStatus('svcStatus', 'Servicio agregado.', 'ok');
+      loadAdminServices();
+    }
+
+    // Restaurar sesión si ya inició antes
+    (function bootstrap() {
+      const savedUser = localStorage.getItem('user');
+      if (getToken() && savedUser) {
+        try {
+          currentUser = JSON.parse(savedUser);
+          initDashboard();
+        } catch {
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+        }
+      }
+    })();
   </script>
-<script>
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js");
-  }
-</script>
 </body>
 </html>
